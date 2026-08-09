@@ -1,0 +1,14 @@
+node_modules/
+dist/
+*.js.map
+*.d.ts.map
+.DS_Store
+.prismrc
+*.log
+npm-debug.log*
+coverage/
+.nyc_output/
+CLAUDE.md
+CODE_OF_CONDUCT.md
+PLAN.md
+PROGRESS.md

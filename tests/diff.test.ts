@@ -251,3 +251,27 @@ index aaaaaaa..bbbbbbb 100644
     });
   });
 });
+
+describe('parseDiff options', () => {
+  const mkDiff = (path: string, lines = 1) =>
+    `diff --git a/${path} b/${path}\n--- a/${path}\n+++ b/${path}\n@@ -1,0 +1,${lines} @@\n` +
+    Array.from({ length: lines }, (_, i) => `+line ${i}`).join('\n') + '\n';
+
+  it('applies custom skipPatterns (glob star)', () => {
+    const raw = mkDiff('src/api.generated.ts') + mkDiff('src/api.ts');
+    const parsed = parseDiff(raw, { skipPatterns: ['*.generated.ts'] });
+    expect(parsed.files.map(f => f.path)).toEqual(['src/api.ts']);
+  });
+
+  it('applies directory skipPatterns', () => {
+    const raw = mkDiff('vendor/lib.js') + mkDiff('src/main.js');
+    const parsed = parseDiff(raw, { skipPatterns: ['vendor/'] });
+    expect(parsed.files.map(f => f.path)).toEqual(['src/main.js']);
+  });
+
+  it('respects a custom maxLines limit', () => {
+    const raw = mkDiff('big.ts', 20) + mkDiff('small.ts', 2);
+    const parsed = parseDiff(raw, { maxLines: 10 });
+    expect(parsed.files.map(f => f.path)).toEqual(['small.ts']);
+  });
+});

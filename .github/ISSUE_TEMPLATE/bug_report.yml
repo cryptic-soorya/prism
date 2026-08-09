@@ -1,0 +1,49 @@
+name: Bug report
+description: Something broke — a crash, wrong behavior, or a hook that misfires
+labels: [bug]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+      placeholder: |
+        Ran `git push` in a repo with prism installed. Expected the review to run;
+        instead the push was blocked with no output.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. `prism init` in a fresh repo
+        2. ...
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Terminal output
+      description: Paste the full output, including any error message. Redact anything private.
+      render: shell
+  - type: input
+    id: version
+    attributes:
+      label: prism version
+      placeholder: prism --version
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, Node version, Ollama version and model
+      placeholder: macOS 15, Node 22, Ollama 0.5.x, llama3
+    validations:
+      required: true
+  - type: textarea
+    id: config
+    attributes:
+      label: .prismrc contents (if you have one)
+      render: json

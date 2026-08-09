@@ -1,7 +1,10 @@
 #!/usr/bin/env node
 import { createRequire } from 'module';
 import { Command } from 'commander';
-import { checkSetup } from './core/ollama.js';
+import { initCommand } from './commands/init.js';
+import { reviewCommand } from './commands/review.js';
+import { disableCommand, enableCommand } from './commands/disable.js';
+import { uninstallCommand } from './commands/uninstall.js';
 
 const require = createRequire(import.meta.url);
 const { version } = require('../package.json') as { version: string };
@@ -16,10 +19,7 @@ program
 program
   .command('init')
   .description('install the prism pre-push hook into the current git repo')
-  .action(async () => {
-    await checkSetup();
-    console.log('prism init — coming soon');
-  });
+  .action(initCommand);
 
 program
   .command('review')
@@ -27,30 +27,25 @@ program
   .option('-m, --model <model>', 'ollama model to use (overrides .prismrc)')
   .option('--staged', 'review only staged changes')
   .option('--hook-mode', 'internal flag used when invoked by the git hook')
-  .action(() => {
-    console.log('prism review — coming soon');
-  });
+  .action(reviewCommand);
 
 program
   .command('disable')
   .description('temporarily disable the prism hook without uninstalling it')
-  .action(() => {
-    console.log('prism disable — coming soon');
-  });
+  .action(disableCommand);
 
 program
   .command('enable')
   .description('re-enable the prism hook after it has been disabled')
-  .action(() => {
-    console.log('prism enable — coming soon');
-  });
+  .action(enableCommand);
 
 program
   .command('uninstall')
   .description('remove the prism hook from the current git repo')
   .option('-y, --yes', 'skip confirmation prompt')
-  .action(() => {
-    console.log('prism uninstall — coming soon');
-  });
+  .action(uninstallCommand);
 
-program.parse();
+program.parseAsync().catch((err: unknown) => {
+  console.error(err instanceof Error ? err.message : String(err));
+  process.exit(1);
+});

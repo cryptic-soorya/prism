@@ -1,0 +1,7 @@
+{
+  "model": "llama3",
+  "maxFileSizeLines": 500,
+  "skipPatterns": ["*.generated.ts", "vendor/"],
+  "provider": "ollama",
+  "ollamaBaseUrl": "http://localhost:11434"
+}

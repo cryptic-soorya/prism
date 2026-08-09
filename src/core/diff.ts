@@ -214,11 +214,31 @@ function parseFileSection(section: string): FileDiff | null {
   };
 }
 
+export interface ParseOptions {
+  maxLines?: number;
+  // User-supplied glob-ish patterns from .prismrc; '*' matches within a path
+  // segment, a trailing '/' matches a directory prefix.
+  skipPatterns?: string[];
+}
+
+function matchesSkipPattern(filePath: string, pattern: string): boolean {
+  if (pattern.endsWith('/')) {
+    return filePath.startsWith(pattern) || filePath.includes(`/${pattern}`);
+  }
+  const re = new RegExp(
+    `(^|/)${pattern.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[^/]*')}$`,
+  );
+  return re.test(filePath);
+}
+
 // Exported for direct use in tests and the hook pipeline.
-export function parseDiff(rawDiff: string): ParsedDiff {
+export function parseDiff(rawDiff: string, options: ParseOptions = {}): ParsedDiff {
   if (!rawDiff.trim()) {
     return { files: [], isMergeCommit: false };
   }
+
+  const maxLines = options.maxLines ?? 500;
+  const skipPatterns = options.skipPatterns ?? [];
 
   const normalized = rawDiff.replace(/\r\n/g, '\n');
   const sections = normalized
@@ -232,6 +252,12 @@ export function parseDiff(rawDiff: string): ParsedDiff {
     if (!file) continue;
     if (file.isBinary) continue;
     if (isGenerated(file.path)) continue;
+    if (skipPatterns.some(p => matchesSkipPattern(file.path, p))) continue;
+    const totalLines = file.hunks.flatMap(h => h.lines).length;
+    if (totalLines > maxLines) {
+      process.stderr.write(`warning: ${file.path} skipped (${totalLines} lines exceeds limit)\n`);
+      continue;
+    }
     files.push(file);
   }
 
@@ -250,10 +276,8 @@ function checkIsMergeCommit(): boolean {
 // spawnSync chosen over execSync for two reasons:
 // 1. Args are an array — no shell interpolation, so no injection surface.
 // 2. Non-throwing — we inspect `status` explicitly instead of wrapping in try/catch.
-export async function getStagedDiff(): Promise<ParsedDiff> {
-  const isMergeCommit = checkIsMergeCommit();
-
-  const result = spawnSync('git', ['diff', 'HEAD'], {
+function runGitDiff(args: string[]): string {
+  const result = spawnSync('git', ['diff', ...args], {
     encoding: 'utf8',
     maxBuffer: 10 * 1024 * 1024,
   });
@@ -267,5 +291,28 @@ export async function getStagedDiff(): Promise<ParsedDiff> {
     );
   }
 
-  return { ...parseDiff(result.stdout), isMergeCommit };
+  return result.stdout;
+}
+
+export function getStagedDiff(stagedOnly = false, options: ParseOptions = {}): ParsedDiff {
+  const isMergeCommit = checkIsMergeCommit();
+  const raw = runGitDiff(stagedOnly ? ['--staged'] : ['HEAD']);
+  return { ...parseDiff(raw, options), isMergeCommit };
+}
+
+// Inside a pre-push hook, git passes "<local_ref> <local_sha> <remote_ref> <remote_sha>"
+// lines on stdin. Diffing HEAD there is wrong — we must diff exactly the range
+// being pushed. The all-zero SHA means "remote has no such ref" (new branch),
+// in which case we fall back to diffing against the empty tree.
+const ZERO_SHA = /^0+$/;
+const EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904'; // git's well-known empty tree object
+
+export function getPushDiff(
+  localSha: string,
+  remoteSha: string,
+  options: ParseOptions = {},
+): ParsedDiff {
+  const base = ZERO_SHA.test(remoteSha) ? EMPTY_TREE : remoteSha;
+  const raw = runGitDiff([base, localSha]);
+  return { ...parseDiff(raw, options), isMergeCommit: false };
 }
