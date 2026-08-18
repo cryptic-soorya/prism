@@ -26,5 +26,5 @@ body:
     attributes:
       label: Scope check
       options:
-        - label: This keeps prism local and private by default (see PLAN.md — privacy is the core value prop)
+        - label: This keeps prism local and private by default — that's the core value prop
           required: true

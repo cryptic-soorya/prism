@@ -86,7 +86,7 @@ npm run dev       # watches src/ and recompiles on change
 
 **Want to fix something you found?** Open an issue first describing the bug or feature. We'll confirm it's in scope before you spend time on it. There's nothing worse than writing code that doesn't get merged because it was never going to fit.
 
-**Want to add a feature?** Same thing — open a discussion issue first. Features need to fit the scope and philosophy of the project (see PLAN.md).
+**Want to add a feature?** Same thing — open a discussion issue first. Features need to fit the scope and philosophy of the project: local-first, zero-config, and privacy-preserving by default.
 
 ---
 
